@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
 import {
+  Bot,
   Check,
   CheckCheck,
   CheckSquare,
@@ -13,20 +13,18 @@ import {
   PartyPopper,
   RotateCcw,
   Send,
-  SlidersHorizontal,
   Sparkles,
-  Sunrise,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  chatWithHorizonAction,
-  executeHorizonActionsAction,
-  generateHorizonWelcomeAction,
-  type HorizonChatMessage,
-  type HorizonSuggestedAction,
-  type HorizonWhatsAppDraft,
+  chatWithXitibotAction,
+  executeXitibotActionsAction,
+  generateXitibotWelcomeAction,
   type ParsedQuickAdd,
+  type XitibotChatMessage,
+  type XitibotSuggestedAction,
+  type XitibotWhatsAppDraft,
 } from "@/app/actions/ai";
 import type { ClientOption } from "@/components/content/content-form-sheet";
 import { Badge } from "@/components/ui/badge";
@@ -36,15 +34,15 @@ import { getContentTypeConfig, getStatusConfig } from "@/lib/content-config";
 import { formatDateDDMMYYYY } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
-type UiMessage = HorizonChatMessage & {
+type UiMessage = XitibotChatMessage & {
   id: string;
   celebration?: boolean;
-  whatsappDraft?: HorizonWhatsAppDraft | null;
-  suggestedActions?: HorizonSuggestedAction[];
+  whatsappDraft?: XitibotWhatsAppDraft | null;
+  suggestedActions?: XitibotSuggestedAction[];
   savedActionIndices?: number[];
 };
 
-type HorizonWidgetProps = {
+type XitibotWidgetProps = {
   userId: string;
   clients: ClientOption[];
   defaultClientId?: string;
@@ -70,10 +68,10 @@ function getTodayISTYmdClient(): string {
 }
 
 function getStorageKey(userId: string): string {
-  return `horizon_chat_v1:${userId}`;
+  return `xitibot_chat_v1:${userId}`;
 }
 
-function getActionBadgeLabel(action: HorizonSuggestedAction): string {
+function getActionBadgeLabel(action: XitibotSuggestedAction): string {
   switch (action.op) {
     case "create_task":
       return "Add Task";
@@ -90,7 +88,7 @@ function getActionBadgeLabel(action: HorizonSuggestedAction): string {
   }
 }
 
-function toQuickAddPrefill(action: HorizonSuggestedAction): ParsedQuickAdd {
+function toQuickAddPrefill(action: XitibotSuggestedAction): ParsedQuickAdd {
   return {
     kind: action.op === "create_task" ? "task" : "content",
     client_id: action.client_id ?? null,
@@ -103,13 +101,13 @@ function toQuickAddPrefill(action: HorizonSuggestedAction): ParsedQuickAdd {
   };
 }
 
-export function HorizonWidget({
+export function XitibotWidget({
   userId,
   clients,
   defaultClientId,
   onReviewContent,
   onReviewTask,
-}: HorizonWidgetProps) {
+}: XitibotWidgetProps) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<UiMessage[]>([]);
@@ -170,7 +168,7 @@ export function HorizonWidget({
   const triggerWelcomeGreeting = () => {
     hydratedRef.current = true;
     startSendTransition(async () => {
-      const res = await generateHorizonWelcomeAction();
+      const res = await generateXitibotWelcomeAction();
       if (res.error || !res.reply) {
         setMessages([
           {
@@ -178,7 +176,7 @@ export function HorizonWidget({
             role: "assistant",
             content:
               res.error ??
-              "Hey! ✨ I'm Horizon, your RiuCRM assistant. Ask me anything, drop a Hinglish brain-dump, or ask for a WhatsApp draft!",
+              "Hey! ✨ I'm Xitibot, your RiuCRM assistant. Ask me anything, drop a Hinglish brain-dump, or ask for a WhatsApp draft!",
           },
         ]);
         scrollToBottom();
@@ -269,14 +267,14 @@ export function HorizonWidget({
     scrollToBottom();
 
     startSendTransition(async () => {
-      const apiMessages: HorizonChatMessage[] = nextHistory.map((m) => ({
+      const apiMessages: XitibotChatMessage[] = nextHistory.map((m) => ({
         role: m.role,
         content: m.content,
       }));
-      const res = await chatWithHorizonAction(apiMessages);
+      const res = await chatWithXitibotAction(apiMessages);
 
       if (res.error || !res.reply) {
-        const errMsg = res.error ?? "Horizon could not respond.";
+        const errMsg = res.error ?? "Xitibot could not respond.";
         toast.error(errMsg);
         setMessages((prev) => [
           ...prev,
@@ -308,12 +306,12 @@ export function HorizonWidget({
 
   const handleApplyActions = (
     messageId: string,
-    actions: HorizonSuggestedAction[],
+    actions: XitibotSuggestedAction[],
     indices: number[]
   ) => {
     const selectedActions = indices
       .map((idx) => actions[idx])
-      .filter((a): a is HorizonSuggestedAction => Boolean(a));
+      .filter((a): a is XitibotSuggestedAction => Boolean(a));
 
     if (selectedActions.length === 0) return;
 
@@ -346,13 +344,13 @@ export function HorizonWidget({
     }
 
     startApplyTransition(async () => {
-      const res = await executeHorizonActionsAction(prepared);
+      const res = await executeXitibotActionsAction(prepared);
       if (res.error) {
         toast.error(res.error);
         return;
       }
 
-      toast.success(res.summary ?? "Saved by Horizon.");
+      toast.success(res.summary ?? "Saved by Xitibot.");
 
       setMessages((prev) => {
         const updated = prev.map((m) => {
@@ -405,7 +403,7 @@ export function HorizonWidget({
       {open ? (
         <section
           role="dialog"
-          aria-label="Horizon chat"
+          aria-label="Xitibot chat"
           className={cn(
             "fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl",
             "right-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] h-[min(75dvh,560px)] w-[calc(100vw-1.5rem)] max-w-[400px]",
@@ -416,11 +414,11 @@ export function HorizonWidget({
           <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/45 px-3.5 py-3">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                <Sunrise className="size-4" />
+                <Bot className="size-4" />
               </span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold leading-tight">
-                  Horizon
+                  Xitibot
                 </p>
                 <p className="truncate text-[11px] text-muted-foreground">
                   Updates, brain-dumps &amp; WhatsApp drafts
@@ -429,18 +427,6 @@ export function HorizonWidget({
             </div>
 
             <div className="flex items-center gap-1">
-              <Link
-                href="/settings"
-                onClick={() => setOpen(false)}
-                className={cn(
-                  buttonVariants({ variant: "ghost", size: "icon-sm" }),
-                  "size-8 text-muted-foreground"
-                )}
-                aria-label="Train Horizon memory in Settings"
-                title="Train Horizon in Settings"
-              >
-                <SlidersHorizontal className="size-3.5" />
-              </Link>
               <Button
                 type="button"
                 variant="ghost"
@@ -458,7 +444,7 @@ export function HorizonWidget({
                 variant="ghost"
                 size="icon-sm"
                 className="size-8 text-muted-foreground"
-                aria-label="Close Horizon"
+                aria-label="Close Xitibot"
                 onClick={() => setOpen(false)}
               >
                 <X className="size-4" />
@@ -471,7 +457,7 @@ export function HorizonWidget({
             {messages.length === 0 && !isSending ? (
               <div className="space-y-3">
                 <div className="rounded-2xl rounded-tl-sm border border-border bg-muted/45 px-3.5 py-2.5 text-xs leading-relaxed text-foreground">
-                  Hey! I&apos;m <strong>Horizon</strong>. Tap refresh for a
+                  Hey! I&apos;m <strong>Xitibot</strong>. Tap refresh for a
                   summary, drop a Hinglish brain-dump, or ask for a WhatsApp
                   client draft!
                 </div>
@@ -722,8 +708,8 @@ export function HorizonWidget({
                   <Loader2 className="size-3.5 animate-spin text-primary" />
                   <span>
                     {messages.length === 0
-                      ? "Horizon is putting together your summary..."
-                      : "Horizon is thinking..."}
+                      ? "Xitibot is putting together your summary..."
+                      : "Xitibot is thinking..."}
                   </span>
                 </div>
               </div>
@@ -762,8 +748,8 @@ export function HorizonWidget({
               ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask Horizon or drop a brain dump..."
-              aria-label="Message Horizon"
+              placeholder="Ask Xitibot or drop a brain dump..."
+              aria-label="Message Xitibot"
               className="h-10 flex-1 text-sm"
               disabled={isSending}
             />
@@ -771,7 +757,7 @@ export function HorizonWidget({
               type="submit"
               size="icon"
               className="size-10 shrink-0"
-              aria-label="Send to Horizon"
+              aria-label="Send to Xitibot"
               disabled={isSending || !input.trim()}
             >
               <Send className="size-4" />
@@ -780,22 +766,22 @@ export function HorizonWidget({
         </section>
       ) : null}
 
-      {/* Floating Horizon Launcher */}
+      {/* Floating Xitibot Launcher */}
       <button
         type="button"
         onClick={handleToggleOpen}
-        aria-label={open ? "Close Horizon" : "Open Horizon AI assistant"}
+        aria-label={open ? "Close Xitibot" : "Open Xitibot AI assistant"}
         aria-expanded={open}
         className={cn(
           "fixed z-40 flex items-center justify-center border border-primary/25 bg-card text-foreground shadow-lg transition-transform hover:scale-[1.03] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           // Mobile: compact circular launcher above the + Quick Add FAB
           "right-4 bottom-[calc(9.25rem+env(safe-area-inset-bottom))] size-12 rounded-full",
-          // Laptop: pill with icon + Horizon name in bottom-right
+          // Laptop: pill with icon + Xitibot name in bottom-right
           "md:right-6 md:bottom-6 md:h-12 md:w-auto md:gap-2.5 md:rounded-full md:px-4"
         )}
       >
         <span className="relative flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
-          {open ? <X className="size-4" /> : <Sunrise className="size-4" />}
+          {open ? <X className="size-4" /> : <Bot className="size-4" />}
           {!open ? (
             <span
               aria-hidden="true"
@@ -804,7 +790,7 @@ export function HorizonWidget({
           ) : null}
         </span>
         <span className="hidden text-sm font-semibold tracking-tight md:inline">
-          Horizon
+          Xitibot
         </span>
       </button>
     </>

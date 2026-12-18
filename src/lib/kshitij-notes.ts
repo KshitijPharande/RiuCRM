@@ -11,7 +11,7 @@ export const DEFAULT_DAILY_NOTES: readonly string[] = [
 export const TIRED_NOTES: readonly string[] = [
   "Hey, Riu — pause right here for 30 seconds. Drop your shoulders, unclench your jaw, take one slow deep breath, and drink a sip of water. Nothing on your to-do list is more important than your peace.",
   "If today felt heavy, let tomorrow carry the rest. You don't have to be unstoppable every hour — you're allowed to rest, close the laptop, and let me take care of you.",
-  "Open when you're exhausted: Remember why this place is called Horizon — because 'Kshitij' means where earth meets sky. Even on your longest days, I'm right there beside you, holding you close.",
+  "Open when you're exhausted: Remember why Xitibot carries Xitij's name — and that 'Kshitij' means where earth meets sky. Even on your longest days, I'm right there beside you, holding you close.",
   "You've already done more than enough today, my love. Close the tabs, stretch your hands, put on something cozy, and come text me so I can spoil you with attention.",
 ];
 

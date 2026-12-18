@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Heart, Shield } from "lucide-react";
 import type { ParsedQuickAdd } from "@/app/actions/ai";
 import { AiQuickAddSheet } from "@/components/ai/ai-quick-add-sheet";
-import { HorizonWidget } from "@/components/ai/horizon-widget";
+import { XitibotWidget } from "@/components/ai/xitibot-widget";
 import { LogoutButton } from "@/components/auth/logout-button";
 import {
   ContentFormSheet,
@@ -306,8 +306,8 @@ export function AppShell({
         customLoveNotes={customLoveNotes}
       />
 
-      {/* Floating Horizon AI Assistant */}
-      <HorizonWidget
+      {/* Floating Xitibot AI Assistant */}
+      <XitibotWidget
         userId={userId}
         clients={clients}
         defaultClientId={defaultClientId}

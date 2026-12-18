@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import {
   CheckSquare,
   IndianRupee,
@@ -8,6 +9,14 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import { AdminRefreshButton } from "@/components/admin/admin-refresh-button";
+import { AdminXitibotForm } from "@/components/admin/admin-xitibot-form";
+import {
+  CalendarView,
+  type CalendarContentItem,
+  type CalendarTaskItem,
+} from "@/components/calendar/calendar-view";
+import type { ClientOption } from "@/components/content/content-form-sheet";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -21,6 +30,7 @@ import {
   isSecretAdminEmail,
   normalizeAuthEmail,
 } from "@/lib/auth/access";
+import { getTodayISTDateString } from "@/lib/date";
 import { formatINR } from "@/lib/format";
 import { getUserAndProfile } from "@/lib/queries/session";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -41,6 +51,7 @@ function formatISTDateTime(iso: string | null | undefined): string {
 }
 
 async function AdminContent() {
+  await connection();
   const { user } = await getUserAndProfile();
 
   if (!isSecretAdminEmail(user.email)) {
@@ -96,17 +107,19 @@ async function AdminContent() {
       .maybeSingle(),
     admin
       .from("clients")
-      .select("id, name, archived, created_at")
+      .select(
+        "id, name, color, instagram_handle, phone, deliverables, billing_day, retainer_amount, notes, archived, created_at"
+      )
       .eq("user_id", riaUser.id)
       .order("created_at", { ascending: false }),
     admin
       .from("content_items")
-      .select("id, title, type, status, due_date, created_at")
+      .select("*")
       .eq("user_id", riaUser.id)
       .order("created_at", { ascending: false }),
     admin
       .from("tasks")
-      .select("id, title, done, due_date, created_at")
+      .select("*")
       .eq("user_id", riaUser.id)
       .order("created_at", { ascending: false }),
     admin
@@ -129,6 +142,34 @@ async function AdminContent() {
     0
   );
 
+  const calendarClientOptions: ClientOption[] = activeClients.map((c) => ({
+    id: c.id,
+    name: c.name,
+    color: c.color,
+  }));
+  const clientMap = new Map(calendarClientOptions.map((c) => [c.id, c]));
+
+  const calendarItems: CalendarContentItem[] = [];
+  for (const row of allContent) {
+    const client = clientMap.get(row.client_id);
+    if (client) {
+      calendarItems.push({ ...row, client });
+    }
+  }
+
+  const calendarTasks: CalendarTaskItem[] = [];
+  for (const row of allTasks) {
+    if (!row.due_date) continue;
+    if (row.client_id) {
+      const client = clientMap.get(row.client_id);
+      if (client) {
+        calendarTasks.push({ ...row, client });
+      }
+    } else {
+      calendarTasks.push({ ...row, client: null });
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -145,7 +186,10 @@ async function AdminContent() {
             her data.
           </p>
         </div>
-        <Badge variant="secondary">Active</Badge>
+        <div className="flex items-center gap-2">
+          <AdminRefreshButton />
+          <Badge variant="secondary">Active</Badge>
+        </div>
       </div>
 
       {/* Account Status */}
@@ -173,6 +217,25 @@ async function AdminContent() {
               {formatISTDateTime(riaUser.last_sign_in_at)}
             </p>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Admin-Only Xitibot Training & Secret Notes */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">
+            Xitibot Memory &amp; Secret Notes for Ria
+          </CardTitle>
+          <CardDescription>
+            Update Xitibot&apos;s behavior rules and your personal notes inside
+            Ria&apos;s live workspace. Invisible to Ria in Settings.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <AdminXitibotForm
+            initialMemory={riaProfile?.ai_memory ?? ""}
+            initialLoveNotes={riaProfile?.ai_love_notes ?? ""}
+          />
         </CardContent>
       </Card>
 
@@ -229,13 +292,29 @@ async function AdminContent() {
               <p className="text-muted-foreground">No clients or content added yet.</p>
             ) : (
               <>
-                {activeClients.slice(0, 5).map((c) => (
+                {activeClients.slice(0, 8).map((c) => (
                   <div
                     key={c.id}
-                    className="flex items-center justify-between border-b border-border pb-1.5"
+                    className="space-y-1 border-b border-border pb-2"
                   >
-                    <span className="font-medium">{c.name}</span>
-                    <span className="text-muted-foreground">Client</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-foreground">
+                        {c.name}
+                        {c.instagram_handle ? (
+                          <span className="ml-1.5 font-normal text-muted-foreground">
+                            {c.instagram_handle}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="shrink-0 text-muted-foreground">
+                        {c.deliverables ?? "Client"}
+                      </span>
+                    </div>
+                    {c.notes ? (
+                      <p className="line-clamp-2 text-[11px] text-muted-foreground">
+                        {c.notes}
+                      </p>
+                    ) : null}
                   </div>
                 ))}
                 {allContent.slice(0, 6).map((item) => (
@@ -293,6 +372,18 @@ async function AdminContent() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Ria's Live Calendar (Read-Only) */}
+      <section className="rounded-2xl border border-border bg-card/50 p-4 sm:p-5">
+        <CalendarView
+          readOnly
+          heading="Ria's Calendar"
+          items={calendarItems}
+          tasks={calendarTasks}
+          clients={calendarClientOptions}
+          todayIST={getTodayISTDateString(0)}
+        />
+      </section>
     </div>
   );
 }

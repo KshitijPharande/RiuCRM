@@ -88,7 +88,7 @@ const actionOpValues = [
   "reschedule_task",
 ] as const;
 
-const horizonSuggestedActionSchema = z.object({
+const xitibotSuggestedActionSchema = z.object({
   op: z
     .enum(actionOpValues)
     .nullable()
@@ -117,9 +117,9 @@ const horizonSuggestedActionSchema = z.object({
     .transform((val) => (val && val.trim().length > 0 ? val.trim() : null)),
 });
 
-export type HorizonSuggestedAction = z.infer<typeof horizonSuggestedActionSchema>;
+export type XitibotSuggestedAction = z.infer<typeof xitibotSuggestedActionSchema>;
 
-const horizonWhatsAppInputSchema = z.object({
+const xitibotWhatsAppInputSchema = z.object({
   client_id: z.string().nullable().optional(),
   client_name: z.string().trim().min(1).max(120),
   purpose: z
@@ -130,7 +130,7 @@ const horizonWhatsAppInputSchema = z.object({
   message: z.string().trim().min(1).max(1500),
 });
 
-export type HorizonWhatsAppDraft = {
+export type XitibotWhatsAppDraft = {
   client_id: string | null;
   client_name: string;
   purpose: "approval" | "payment" | "general";
@@ -139,23 +139,23 @@ export type HorizonWhatsAppDraft = {
   has_phone: boolean;
 };
 
-const horizonReplySchema = z.object({
+const xitibotReplySchema = z.object({
   reply: z.string().trim().min(1).max(2500),
   celebration: z
     .boolean()
     .nullable()
     .optional()
     .transform((v) => Boolean(v)),
-  whatsapp_draft: horizonWhatsAppInputSchema.nullable().optional(),
+  whatsapp_draft: xitibotWhatsAppInputSchema.nullable().optional(),
   suggested_actions: z
-    .array(horizonSuggestedActionSchema)
+    .array(xitibotSuggestedActionSchema)
     .max(8)
     .nullable()
     .optional()
     .transform((arr) => arr ?? []),
 });
 
-const horizonWelcomeSchema = z.object({
+const xitibotWelcomeSchema = z.object({
   message: z.string().trim().min(1).max(2000),
   celebration: z
     .boolean()
@@ -164,21 +164,21 @@ const horizonWelcomeSchema = z.object({
     .transform((v) => Boolean(v)),
 });
 
-export type HorizonChatMessage = {
+export type XitibotChatMessage = {
   role: "user" | "assistant";
   content: string;
 };
 
-export type HorizonChatResult = {
+export type XitibotChatResult = {
   error?: string;
   reply?: string;
   celebration?: boolean;
   dayClear?: boolean;
-  whatsappDraft?: HorizonWhatsAppDraft | null;
-  suggestedActions?: HorizonSuggestedAction[];
+  whatsappDraft?: XitibotWhatsAppDraft | null;
+  suggestedActions?: XitibotSuggestedAction[];
 };
 
-export type ExecuteHorizonActionsResult = {
+export type ExecuteXitibotActionsResult = {
   error?: string;
   appliedCount?: number;
   summary?: string;
@@ -550,7 +550,7 @@ export async function generateDailyBriefAction(): Promise<DailyBriefResult> {
     );
 
     const systemPrompt = [
-      "You are Horizon, a calm, practical assistant giving a morning daily briefing to a freelance social media marketer in India.",
+      "You are Xitibot, a calm, practical assistant giving a morning daily briefing to a freelance social media marketer in India.",
       "Base EVERY single claim strictly on the JSON snapshot provided. NEVER invent clients, tasks, dates, or amounts.",
       "Use DD/MM/YYYY for dates and ₹ for INR amounts. Keep each bullet short, scannable, and clear.",
       "Return ONLY valid JSON with these keys:",
@@ -610,11 +610,11 @@ function buildTrainedMemoryInstructions(
   return lines;
 }
 
-export async function generateHorizonWelcomeAction(): Promise<HorizonChatResult> {
+export async function generateXitibotWelcomeAction(): Promise<XitibotChatResult> {
   if (!isGroqConfigured()) {
     return {
       error:
-        "GROQ_API_KEY is not configured yet. Add your Groq key to .env.local to activate Horizon!",
+        "GROQ_API_KEY is not configured yet. Add your Groq key to .env.local to activate Xitibot!",
     };
   }
 
@@ -636,7 +636,7 @@ export async function generateHorizonWelcomeAction(): Promise<HorizonChatResult>
     const variationToken = Math.random().toString(36).slice(2, 8);
 
     const systemPrompt = [
-      `You are Horizon, a super enthusiastic, excited, warm personal assistant lovingly created by Kshitij (who also writes his name as Xitij) for Ria (affectionately called "Riu") to make her social media marketing workflow effortless and give her more free time! Tone for this greeting: ${pickedTone}.`,
+      `You are Xitibot, a super enthusiastic, excited, warm personal assistant lovingly created by Kshitij (who also writes his name as Xitij) for Ria (affectionately called "Riu") to make her social media marketing workflow effortless and give her more free time! Tone for this greeting: ${pickedTone}.`,
       `Current time-of-day greeting in IST: "${timeGreeting}". Start with an excited, varied greeting for Ria / Riu (you can alternate between calling her Ria, Riu, or the workspace owner name in snapshot — make it feel genuinely different, upbeat, and fresh every single time, variation seed: ${variationToken}).`,
       ...buildTrainedMemoryInstructions(aiMemory, aiLoveNotes),
       dayClear
@@ -654,7 +654,7 @@ export async function generateHorizonWelcomeAction(): Promise<HorizonChatResult>
     const result = await generateGroqJson({
       systemPrompt,
       userPrompt: JSON.stringify(snapshot),
-      schema: horizonWelcomeSchema,
+      schema: xitibotWelcomeSchema,
       temperature: 0.65,
       maxTokens: 1200,
     });
@@ -671,18 +671,18 @@ export async function generateHorizonWelcomeAction(): Promise<HorizonChatResult>
       error:
         err instanceof Error
           ? err.message
-          : "Horizon could not load your greeting right now. Try again!",
+          : "Xitibot could not load your greeting right now. Try again!",
     };
   }
 }
 
-export async function chatWithHorizonAction(
-  messages: HorizonChatMessage[]
-): Promise<HorizonChatResult> {
+export async function chatWithXitibotAction(
+  messages: XitibotChatMessage[]
+): Promise<XitibotChatResult> {
   if (!isGroqConfigured()) {
     return {
       error:
-        "GROQ_API_KEY is not configured yet. Add your Groq key to .env.local to chat with Horizon.",
+        "GROQ_API_KEY is not configured yet. Add your Groq key to .env.local to chat with Xitibot.",
     };
   }
 
@@ -695,7 +695,7 @@ export async function chatWithHorizonAction(
     .filter((m) => m.content.length > 0);
 
   if (cleanHistory.length === 0) {
-    return { error: "Type a message for Horizon first." };
+    return { error: "Type a message for Xitibot first." };
   }
 
   const { supabase, user } = await requireUser();
@@ -714,12 +714,12 @@ export async function chatWithHorizonAction(
     } = await fetchWorkspaceSnapshot(supabase, user.id);
 
     const systemPrompt = [
-      "You are Horizon, a warm, affectionate, super-capable personal assistant built inside RiuCRM specifically by Kshitij (who also goes by Xitij) for his girlfriend Ria (affectionately called Riu) to ease her solo Indian social media marketing workflow.",
+      "You are Xitibot, a warm, affectionate, super-capable personal assistant built inside RiuCRM specifically by Kshitij (who also goes by Xitij) for his girlfriend Ria (affectionately called Riu) to ease her solo Indian social media marketing workflow.",
       ...buildTrainedMemoryInstructions(aiMemory, aiLoveNotes),
       "PERSONAL BACKSTORY & ROMANTIC QUESTIONS (ALWAYS honor these wholeheartedly with warmth, poetry, and deep affection):",
-      "- If she asks why you are named Horizon / what Horizon means / why that name: reveal the sweet hidden meaning! Explain that her boyfriend Kshitij (Xitij) named you Horizon because 'Kshitij' literally means the horizon — the place where earth and sky meet — so even while she's working, a piece of him is right there beside her, watching over her day.",
+      "- If she asks why you are named Xitibot / what Xitibot means / why that name: explain warmly that her boyfriend Kshitij also writes his name as 'Xitij', so he named you Xitibot — a cute little pocket version of her Xitij staying right beside her while she works!",
       "- If she asks how much he loves her / how much your creator loves her / how much Kshitij or Xitij loves her / does he love her (or anything similar): answer VERY romantically and deeply! Tell her Kshitij loves her just like the universe — infinitely vast, constantly expanding, and completely never-ending — and that he falls in love with her all over again every single day. Express how deeply cherished, adored, and treasured she (Ria / Riu) is by him.",
-      "- If she asks why you were created / why he made you / who built you: answer warmly and romantically! Explain that Kshitij (her Xitij) built Horizon purely out of how deeply he loves her — he wanted to ease her workload, help his girl be a little freer instead of drowning in constant work, and steal back a little more of her time and attention for himself because he adores spending moments with her and loves her endlessly.",
+      "- If she asks why you were created / why he made you / who built you: answer warmly and romantically! Explain that Kshitij (her Xitij) built Xitibot purely out of how deeply he loves her — he wanted to ease her workload, help his girl be a little freer instead of drowning in constant work, and steal back a little more of her time and attention for himself because he adores spending moments with her and loves her endlessly.",
       "- For any romantic, emotional, or personal question about Kshitij / Xitij or his love for her, keep suggested_actions empty ([]) and whatsapp_draft null, and speak naturally, warmly, and sincerely (you may call her Ria or Riu).",
       "STRICT WORK GROUNDING: Whenever answering questions about her work, clients, tasks, schedules, dates, invoices, or existing item/task IDs, use ONLY the live workspace JSON snapshot below. Never invent clients, IDs, dates, or invoice amounts.",
       "Format dates as DD/MM/YYYY and currency in INR (₹). Keep answers warm, crisp, and easy to read on a phone.",
@@ -754,12 +754,12 @@ export async function chatWithHorizonAction(
     const result = await generateGroqJson({
       systemPrompt,
       userPrompt,
-      schema: horizonReplySchema,
+      schema: xitibotReplySchema,
       temperature: 0.5,
       maxTokens: 1500,
     });
 
-    const safeActions: HorizonSuggestedAction[] = [];
+    const safeActions: XitibotSuggestedAction[] = [];
     for (const raw of result.suggested_actions) {
       const safeClientId =
         raw.client_id && clientIdSet.has(raw.client_id) ? raw.client_id : null;
@@ -793,7 +793,7 @@ export async function chatWithHorizonAction(
       }
     }
 
-    let whatsappDraft: HorizonWhatsAppDraft | null = null;
+    let whatsappDraft: XitibotWhatsAppDraft | null = null;
     if (result.whatsapp_draft) {
       let resolvedClientId =
         result.whatsapp_draft.client_id &&
@@ -838,19 +838,19 @@ export async function chatWithHorizonAction(
       error:
         err instanceof Error
           ? err.message
-          : "Horizon could not respond right now. Try again.",
+          : "Xitibot could not respond right now. Try again.",
     };
   }
 }
 
-export async function executeHorizonActionsAction(
-  actions: HorizonSuggestedAction[]
-): Promise<ExecuteHorizonActionsResult> {
+export async function executeXitibotActionsAction(
+  actions: XitibotSuggestedAction[]
+): Promise<ExecuteXitibotActionsResult> {
   if (!Array.isArray(actions) || actions.length === 0) {
     return { error: "No actions selected." };
   }
 
-  const parsedList = z.array(horizonSuggestedActionSchema).max(8).safeParse(actions);
+  const parsedList = z.array(xitibotSuggestedActionSchema).max(8).safeParse(actions);
   if (!parsedList.success) {
     return { error: "Invalid action data." };
   }
@@ -1015,8 +1015,8 @@ export async function executeHorizonActionsAction(
     appliedCount,
     summary:
       appliedCount === 1
-        ? "Updated by Horizon."
-        : `${appliedCount} updates applied by Horizon.`,
+        ? "Updated by Xitibot."
+        : `${appliedCount} updates applied by Xitibot.`,
     dayClearAfter,
   };
 }

@@ -77,6 +77,8 @@ type CalendarViewProps = {
   tasks?: CalendarTaskItem[];
   clients: ClientOption[];
   todayIST: string;
+  readOnly?: boolean;
+  heading?: string;
 };
 
 type ViewMode = "auto" | "month" | "week";
@@ -88,6 +90,8 @@ export function CalendarView({
   tasks = [],
   clients,
   todayIST,
+  readOnly = false,
+  heading = "Calendar",
 }: CalendarViewProps) {
   const initialToday = useMemo(() => parseYmd(todayIST), [todayIST]);
 
@@ -224,18 +228,21 @@ export function CalendarView({
   };
 
   const openQuickAddForDate = (ymd: string) => {
+    if (readOnly) return;
     setEditingItem(null);
     setPrefillDueDate(ymd);
     setSheetOpen(true);
   };
 
   const openItemForEdit = (item: CalendarContentItem) => {
+    if (readOnly) return;
     setEditingItem(item);
     setPrefillDueDate(undefined);
     setSheetOpen(true);
   };
 
   const openTaskForEdit = (task: CalendarTaskItem) => {
+    if (readOnly) return;
     setEditingTask(task);
     setTaskSheetOpen(true);
   };
@@ -262,7 +269,7 @@ export function CalendarView({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Calendar
+            {heading}
           </h1>
           <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1">
@@ -277,7 +284,7 @@ export function CalendarView({
               <CheckSquare className="size-3.5" />
               Task
             </span>
-            <span>Tap a day to quick-add</span>
+            {!readOnly ? <span>Tap a day to quick-add</span> : null}
           </div>
         </div>
 
@@ -526,7 +533,8 @@ export function CalendarView({
                   key={ymd}
                   onClick={() => openQuickAddForDate(ymd)}
                   className={cn(
-                    "group relative flex min-h-[96px] min-w-0 cursor-pointer flex-col gap-1 overflow-hidden p-1.5 transition-colors hover:bg-muted/30 sm:min-h-[120px] sm:p-2",
+                    "group relative flex min-h-[96px] min-w-0 flex-col gap-1 overflow-hidden p-1.5 transition-colors sm:min-h-[120px] sm:p-2",
+                    !readOnly && "cursor-pointer hover:bg-muted/30",
                     !isCurrentMonth && "bg-muted/20 text-muted-foreground",
                     isToday && "bg-primary/[0.04] ring-1 ring-inset ring-primary/40"
                   )}
@@ -551,17 +559,19 @@ export function CalendarView({
                           Today
                         </span>
                       ) : null}
-                      <button
-                        type="button"
-                        aria-label={`Add content for ${formatDateDDMMYYYY(ymd) ?? ymd}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openQuickAddForDate(ymd);
-                        }}
-                        className="flex size-6 items-center justify-center rounded text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100"
-                      >
-                        <Plus className="size-3.5" />
-                      </button>
+                      {!readOnly ? (
+                        <button
+                          type="button"
+                          aria-label={`Add content for ${formatDateDDMMYYYY(ymd) ?? ymd}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openQuickAddForDate(ymd);
+                          }}
+                          className="flex size-6 items-center justify-center rounded text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100"
+                        >
+                          <Plus className="size-3.5" />
+                        </button>
+                      ) : null}
                     </div>
                   </div>
 
@@ -687,27 +697,35 @@ export function CalendarView({
                     </span>
                   </div>
 
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-10 shrink-0"
-                    aria-label={`Add content on ${dateDisplay}`}
-                    onClick={() => openQuickAddForDate(ymd)}
-                  >
-                    <Plus className="size-4" />
-                  </Button>
+                  {!readOnly ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-10 shrink-0"
+                      aria-label={`Add content on ${dateDisplay}`}
+                      onClick={() => openQuickAddForDate(ymd)}
+                    >
+                      <Plus className="size-4" />
+                    </Button>
+                  ) : null}
                 </div>
 
                 <div className="flex flex-1 flex-col gap-2 p-2.5">
                   {dayEvents.length === 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => openQuickAddForDate(ymd)}
-                      className="flex min-h-14 flex-1 items-center justify-center rounded-lg border border-dashed border-border/70 px-2 py-3 text-center text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
-                    >
-                      Tap to add
-                    </button>
+                    readOnly ? (
+                      <div className="flex min-h-14 flex-1 items-center justify-center rounded-lg border border-dashed border-border/50 px-2 py-3 text-center text-xs text-muted-foreground">
+                        Nothing scheduled
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => openQuickAddForDate(ymd)}
+                        className="flex min-h-14 flex-1 items-center justify-center rounded-lg border border-dashed border-border/70 px-2 py-3 text-center text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                      >
+                        Tap to add
+                      </button>
+                    )
                   ) : (
                     dayEvents.map((ev) => {
                       if (ev.kind === "task") {
@@ -818,20 +836,24 @@ export function CalendarView({
         </div>
       </div>
 
-      <ContentFormSheet
-        open={sheetOpen}
-        onOpenChange={setSheetOpen}
-        clients={clients}
-        item={editingItem}
-        defaultDueDate={prefillDueDate}
-      />
+      {!readOnly ? (
+        <>
+          <ContentFormSheet
+            open={sheetOpen}
+            onOpenChange={setSheetOpen}
+            clients={clients}
+            item={editingItem}
+            defaultDueDate={prefillDueDate}
+          />
 
-      <TaskFormSheet
-        open={taskSheetOpen}
-        onOpenChange={setTaskSheetOpen}
-        clients={clients}
-        task={editingTask}
-      />
+          <TaskFormSheet
+            open={taskSheetOpen}
+            onOpenChange={setTaskSheetOpen}
+            clients={clients}
+            task={editingTask}
+          />
+        </>
+      ) : null}
     </div>
   );
 }

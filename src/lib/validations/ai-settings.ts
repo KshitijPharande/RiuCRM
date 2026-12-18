@@ -6,7 +6,7 @@ function emptyToNull(value: FormDataEntryValue | null): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-export const horizonSettingsSchema = z.object({
+export const xitibotSettingsSchema = z.object({
   ai_memory: z
     .string()
     .max(3000, "Workflow memory must be 3,000 characters or fewer.")
@@ -17,8 +17,8 @@ export const horizonSettingsSchema = z.object({
     .nullable(),
 });
 
-export function parseHorizonSettingsFormData(formData: FormData) {
-  return horizonSettingsSchema.safeParse({
+export function parseXitibotSettingsFormData(formData: FormData) {
+  return xitibotSettingsSchema.safeParse({
     ai_memory: emptyToNull(formData.get("ai_memory")),
     ai_love_notes: emptyToNull(formData.get("ai_love_notes")),
   });

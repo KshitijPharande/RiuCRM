@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { Heart, SlidersHorizontal } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { Heart } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -11,7 +9,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { LittleNoteCard } from "@/components/wrap-up/little-note-card";
-import { cn } from "@/lib/utils";
 
 type KshitijNoteSheetProps = {
   open: boolean;
@@ -40,30 +37,11 @@ export function KshitijNoteSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex flex-1 flex-col justify-between gap-6 p-4">
+        <div className="p-4">
           <LittleNoteCard
             customLoveNotes={customLoveNotes}
             initialCategory="tired"
           />
-
-          <div className="rounded-xl border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-            <p>
-              Want to add new personal notes or inside jokes here? You can save
-              them anytime in{" "}
-              <Link
-                href="/settings"
-                onClick={() => onOpenChange(false)}
-                className={cn(
-                  buttonVariants({ variant: "link", size: "sm" }),
-                  "h-auto p-0 text-xs font-medium text-primary"
-                )}
-              >
-                <SlidersHorizontal className="mr-1 inline size-3" />
-                Settings → Train Horizon AI
-              </Link>
-              .
-            </p>
-          </div>
         </div>
       </SheetContent>
     </Sheet>

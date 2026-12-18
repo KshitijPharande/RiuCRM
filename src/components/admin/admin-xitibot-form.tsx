@@ -1,24 +1,25 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
-import { Loader2, Sunrise } from "lucide-react";
+import { Bot, Heart, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { saveHorizonSettingsAction } from "@/app/actions/ai-settings";
+import { saveRiaXitibotConfigAction } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActionState } from "@/lib/validations/helpers";
-import type { BusinessProfile } from "@/types/database";
 
 const INITIAL_STATE: ActionState = {};
 
-export function HorizonSettingsForm({
-  profile,
+export function AdminXitibotForm({
+  initialMemory,
+  initialLoveNotes,
 }: {
-  profile: BusinessProfile | null;
+  initialMemory: string;
+  initialLoveNotes: string;
 }) {
   const [state, formAction, isPending] = useActionState(
-    saveHorizonSettingsAction,
+    saveRiaXitibotConfigAction,
     INITIAL_STATE
   );
 
@@ -46,18 +47,24 @@ export function HorizonSettingsForm({
       ) : null}
 
       <div className="space-y-2">
-        <Label htmlFor="ai_memory" className="text-sm font-medium">
-          Workflow Rules &amp; Client Style Memory
+        <Label
+          htmlFor="admin-ai-memory"
+          className="flex items-center gap-1.5 text-sm font-medium"
+        >
+          <Bot className="size-4 text-primary" />
+          <span>Xitibot Training &amp; Standing Instructions (For Ria)</span>
         </Label>
         <p className="text-xs text-muted-foreground">
-          Teach Horizon your caption vibe, posting habits, client rules, or Hinglish preferences. Horizon reads this in every chat.
+          Hidden rules injected into Ria&apos;s Xitibot chats (caption style,
+          tone, workflow habits, or special instructions). Ria cannot see or
+          edit this.
         </p>
         <Textarea
-          id="ai_memory"
+          id="admin-ai-memory"
           name="ai_memory"
           rows={4}
-          defaultValue={profile?.ai_memory ?? ""}
-          placeholder="Example: Keep captions warm & punchy with 5 niche hashtags. Glow Studio loves pastel minimal hooks. I try not to schedule shoots on Sundays."
+          defaultValue={initialMemory}
+          placeholder="Example: Always be extra encouraging when she has overdue posts. Suggest punchy Instagram reel hooks with a save CTA."
           aria-invalid={Boolean(state.fieldErrors?.ai_memory)}
         />
         {state.fieldErrors?.ai_memory ? (
@@ -68,18 +75,24 @@ export function HorizonSettingsForm({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="ai_love_notes" className="text-sm font-medium">
-          Personal Notes &amp; Inside Jokes from Kshitij
+        <Label
+          htmlFor="admin-ai-love-notes"
+          className="flex items-center gap-1.5 text-sm font-medium"
+        >
+          <Heart className="size-4 fill-primary/25 text-primary" />
+          <span>Secret Love Notes &amp; Inside Jokes (From Kshitij)</span>
         </Label>
         <p className="text-xs text-muted-foreground">
-          Sweet reminders, inside jokes, or little things Horizon can weave in when Ria asks about you or clears her work early.
+          Put one note per line. These appear in her &ldquo;Note from
+          Kshitij&rdquo; drawer, Wrap Up card, and get woven naturally into
+          Xitibot&apos;s replies.
         </p>
         <Textarea
-          id="ai_love_notes"
+          id="admin-ai-love-notes"
           name="ai_love_notes"
-          rows={3}
-          defaultValue={profile?.ai_love_notes ?? ""}
-          placeholder="Example: Remind her to drink water, celebrate when she clears her day early, and tell her Kshitij is waiting to take her out for iced coffee."
+          rows={4}
+          defaultValue={initialLoveNotes}
+          placeholder="Example:&#10;Go drink water right now missy, your Kshitij is watching!&#10;Finish early today so we can grab iced coffee tonight."
           aria-invalid={Boolean(state.fieldErrors?.ai_love_notes)}
         />
         {state.fieldErrors?.ai_love_notes ? (
@@ -93,9 +106,9 @@ export function HorizonSettingsForm({
         {isPending ? (
           <Loader2 className="size-4 animate-spin" />
         ) : (
-          <Sunrise className="size-4" />
+          <Heart className="size-4" />
         )}
-        <span>{isPending ? "Saving..." : "Save Horizon Memory"}</span>
+        <span>{isPending ? "Saving..." : "Save to Ria's Workspace"}</span>
       </Button>
     </form>
   );

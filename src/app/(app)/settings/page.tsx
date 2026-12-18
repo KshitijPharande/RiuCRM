@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ChangePasswordForm } from "@/components/auth/change-password-form";
 import { LogoutButton } from "@/components/auth/logout-button";
-import { HorizonSettingsForm } from "@/components/ai/horizon-settings-form";
 import { BusinessProfileForm } from "@/components/business-profile/business-profile-form";
 import { InstallAppCard } from "@/components/pwa/install-app-card";
 import { ReminderSettingsForm } from "@/components/reminders/reminder-settings-form";
@@ -69,19 +68,6 @@ async function SettingsContent() {
         </CardHeader>
         <CardContent>
           <ReminderSettingsForm profile={profile} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Train Horizon AI</CardTitle>
-          <CardDescription>
-            Customize Horizon&apos;s standing workflow rules, client style
-            notes, and personal notes from Kshitij.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <HorizonSettingsForm profile={profile} />
         </CardContent>
       </Card>
 
