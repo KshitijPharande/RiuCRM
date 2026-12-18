@@ -31,7 +31,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getContentTypeConfig, getStatusConfig } from "@/lib/content-config";
-import { formatDateDDMMYYYY } from "@/lib/date";
+import { formatDateDDMMYYYY, type ISTTimeOfDay } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
 type UiMessage = XitibotChatMessage & {
@@ -52,6 +52,7 @@ type XitibotWidgetProps = {
 
 type StoredChatPayload = {
   istDate: string;
+  timeOfDay?: ISTTimeOfDay;
   messages: UiMessage[];
 };
 
@@ -65,6 +66,20 @@ function getTodayISTYmdClient(): string {
   return new Date().toLocaleDateString("en-CA", {
     timeZone: "Asia/Kolkata",
   });
+}
+
+function getCurrentISTTimeOfDayClient(): ISTTimeOfDay {
+  const hourStr = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    hour: "numeric",
+    hourCycle: "h23",
+  }).format(new Date());
+  const hour = Number(hourStr) % 24;
+  if (hour >= 5 && hour < 12) return "morning";
+  if (hour >= 12 && hour < 17) return "afternoon";
+  if (hour >= 17 && hour < 21) return "evening";
+  if (hour >= 21) return "night";
+  return "late_night";
 }
 
 function getStorageKey(userId: string): string {
@@ -119,6 +134,8 @@ export function XitibotWidget({
   const msgCounterRef = useRef(0);
   const hydratedRef = useRef(false);
 
+  const timeOfDayRef = useRef<ISTTimeOfDay | null>(null);
+
   const nextId = () => {
     msgCounterRef.current += 1;
     return `msg-${msgCounterRef.current}`;
@@ -133,6 +150,7 @@ export function XitibotWidget({
       } else {
         const payload: StoredChatPayload = {
           istDate: getTodayISTYmdClient(),
+          timeOfDay: timeOfDayRef.current ?? getCurrentISTTimeOfDayClient(),
           messages: messages.slice(-30),
         };
         window.localStorage.setItem(key, JSON.stringify(payload));
@@ -167,8 +185,12 @@ export function XitibotWidget({
 
   const triggerWelcomeGreeting = () => {
     hydratedRef.current = true;
+    timeOfDayRef.current = getCurrentISTTimeOfDayClient();
     startSendTransition(async () => {
       const res = await generateXitibotWelcomeAction();
+      if (res.timeOfDay) {
+        timeOfDayRef.current = res.timeOfDay;
+      }
       if (res.error || !res.reply) {
         setMessages([
           {
@@ -201,12 +223,25 @@ export function XitibotWidget({
       const raw = window.localStorage.getItem(getStorageKey(userId));
       if (!raw) return null;
       const parsed = JSON.parse(raw) as StoredChatPayload;
+      const currentTimeBucket = getCurrentISTTimeOfDayClient();
       if (
         parsed &&
         parsed.istDate === getTodayISTYmdClient() &&
         Array.isArray(parsed.messages) &&
         parsed.messages.length > 0
       ) {
+        // Refresh automatically if only the un-replied greeting was saved in a different time window.
+        if (
+          parsed.messages.length === 1 &&
+          parsed.messages[0]?.role === "assistant" &&
+          parsed.timeOfDay &&
+          parsed.timeOfDay !== currentTimeBucket
+        ) {
+          return null;
+        }
+        if (parsed.timeOfDay) {
+          timeOfDayRef.current = parsed.timeOfDay;
+        }
         const numericMax = parsed.messages.reduce((max, item) => {
           const n = Number(String(item.id).replace("msg-", ""));
           return Number.isFinite(n) ? Math.max(max, n) : max;

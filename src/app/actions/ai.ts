@@ -17,10 +17,12 @@ import {
   diffCalendarDays,
   formatDateDDMMYYYY,
   formatWeekdayShort,
-  getISTGreeting,
+  getISTTimeContext,
   getTodayISTDateString,
   getTodayISTDisplayLabel,
   toDateInputValue,
+  type ISTTimeContext,
+  type ISTTimeOfDay,
 } from "@/lib/date";
 import { formatINR, formatWhatsAppUrl } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -172,6 +174,7 @@ export type XitibotChatMessage = {
 export type XitibotChatResult = {
   error?: string;
   reply?: string;
+  timeOfDay?: ISTTimeOfDay;
   celebration?: boolean;
   dayClear?: boolean;
   whatsappDraft?: XitibotWhatsAppDraft | null;
@@ -343,10 +346,14 @@ async function fetchWorkspaceSnapshot(
   const dayClear = overdueItems.length === 0 && dueTodayItems.length === 0;
   const aiMemory = profile?.ai_memory?.trim() || null;
   const aiLoveNotes = profile?.ai_love_notes?.trim() || null;
+  const timeCtx = getISTTimeContext();
 
   const snapshot = {
     today: getTodayISTDisplayLabel(),
     today_ymd: todayIST,
+    current_time_ist: timeCtx.clockTime,
+    time_of_day: timeCtx.timeOfDay,
+    day_of_week: timeCtx.weekday,
     upcoming_days: buildNext14DaysReference(todayIST),
     owner: profile?.owner_name ?? profile?.business_name ?? "there",
     day_clear: dayClear,
@@ -434,6 +441,7 @@ async function fetchWorkspaceSnapshot(
   return {
     snapshot,
     todayIST,
+    timeCtx,
     clientIdSet,
     contentIdSet,
     taskIdSet,
@@ -592,6 +600,42 @@ export async function generateDailyBriefAction(): Promise<DailyBriefResult> {
   }
 }
 
+function buildTimeAndDayContextInstructions(timeCtx: ISTTimeContext): string[] {
+  const timeGuidance: Record<ISTTimeOfDay, string> = {
+    morning:
+      "Time-of-day vibe (5 AM–12 PM): Morning energy! Greet her warmly for the morning, wish her a smooth start (maybe mention morning chai/coffee), and keep things upbeat.",
+    afternoon:
+      "Time-of-day vibe (12 PM–5 PM): Afternoon check-in! Never say 'Good morning'. Keep momentum light, maybe slip in a cute lunch/water reminder.",
+    evening:
+      "Time-of-day vibe (5 PM–9 PM): Evening! Never say 'Good morning'. Ask about her evening chai/tea or a snack break, ask how her day went, and encourage wrapping up cleanly.",
+    night:
+      "Time-of-day vibe (9 PM–12 AM): Night! Never say 'Good morning'. Cozy winding-down energy — tell her not to overwork late and to rest soon.",
+    late_night:
+      "Time-of-day vibe (12 AM–5 AM LATE NIGHT): NEVER say 'Good morning'! React cutely and lovingly to the exact late hour (e.g. noticing she's still awake at " +
+      timeCtx.clockTime +
+      "). Playfully tease/care for your night owl, ask if she's hungry, and cutely suggest having some yummy late-night food — like muesli with milk and banana, or warm milk-sugar-bread (her cute 'sasta dessert'!) — drink water, save heavy work for tomorrow, and go sleep because Kshitij wants his girl well-fed and rested!",
+  };
+
+  const weekdayLower = timeCtx.weekday.toLowerCase();
+  let dayGuidance =
+    "Day-of-week vibe: Keep it steady, warm, and encouraging for a mid-week creative flow.";
+  if (weekdayLower === "monday") {
+    dayGuidance =
+      "Day-of-week vibe (Monday): Gentle ease-into-the-week energy — reassuring, organized, zero Monday stress.";
+  } else if (weekdayLower === "friday") {
+    dayGuidance =
+      "Day-of-week vibe (Friday): 'Almost the weekend!' energy — help her breeze through what's left so she gets free weekend time with Kshitij.";
+  } else if (weekdayLower === "saturday" || weekdayLower === "sunday") {
+    dayGuidance = `Day-of-week vibe (${timeCtx.weekday} weekend): Light weekend energy — gently wonder why she's peeking at work on a ${timeCtx.weekday} and remind her weekends are for resting, good food, and Kshitij time!`;
+  }
+
+  return [
+    `CURRENT IST CLOCK & DAY: ${timeCtx.weekday}, ${timeCtx.clockTime} (time_of_day = "${timeCtx.timeOfDay}"). ALWAYS respect this exact time of day in your greeting and tone.`,
+    timeGuidance[timeCtx.timeOfDay],
+    dayGuidance,
+  ];
+}
+
 function buildTrainedMemoryInstructions(
   aiMemory: string | null,
   aiLoveNotes: string | null
@@ -621,9 +665,8 @@ export async function generateXitibotWelcomeAction(): Promise<XitibotChatResult>
   const { supabase, user } = await requireUser();
 
   try {
-    const { snapshot, dayClear, aiMemory, aiLoveNotes } =
+    const { snapshot, timeCtx, dayClear, aiMemory, aiLoveNotes } =
       await fetchWorkspaceSnapshot(supabase, user.id);
-    const timeGreeting = getISTGreeting();
     const energyTones = [
       "warm and bubbly",
       "high-energy hype-buddy",
@@ -637,15 +680,16 @@ export async function generateXitibotWelcomeAction(): Promise<XitibotChatResult>
 
     const systemPrompt = [
       `You are Xitibot, a super enthusiastic, excited, warm personal assistant lovingly created by Kshitij (who also writes his name as Xitij) for Ria (affectionately called "Riu") to make her social media marketing workflow effortless and give her more free time! Tone for this greeting: ${pickedTone}.`,
-      `Current time-of-day greeting in IST: "${timeGreeting}". Start with an excited, varied greeting for Ria / Riu (you can alternate between calling her Ria, Riu, or the workspace owner name in snapshot — make it feel genuinely different, upbeat, and fresh every single time, variation seed: ${variationToken}).`,
+      ...buildTimeAndDayContextInstructions(timeCtx),
+      `Start with an excited, varied greeting for Ria / Riu that fits "${timeCtx.timeOfDay}" (${timeCtx.clockTime} on ${timeCtx.weekday}) — make it feel genuinely different, personal, and fresh every single time (variation seed: ${variationToken}).`,
       ...buildTrainedMemoryInstructions(aiMemory, aiLoveNotes),
       dayClear
-        ? "CELEBRATION MODE (snapshot.day_clear is true!): There are ZERO overdue items and ZERO items due today! Celebrate joyfully with Riu, still mention anything coming up later this week or unpaid invoices calmly if any exist, set celebration=true, and warmly nudge her to relax, take a breather, and spend some sweet time with Kshitij."
-        : "Right after the greeting, give a punchy, scannable summary of EVERYTHING from her live workspace snapshot:",
+        ? "CELEBRATION MODE (snapshot.day_clear is true!): There are ZERO overdue items and ZERO items due today! Celebrate joyfully with Riu, still mention anything coming up later this week or unpaid invoices calmly if any exist, set celebration=true, and warmly nudge her to relax, have a treat/chai/snack matching the time of day, and spend sweet time with Kshitij."
+        : "Right after the greeting (and cute time-of-day food/tea/rest nudge), give a punchy, scannable summary of EVERYTHING from her live workspace snapshot:",
       "- Overdue & due today (if any!)",
       "- What's coming up this week & going live soon",
       "- What's missing / needs attention (unapproved posts going live soon, stale approvals, clients with nothing scheduled this week, unpaid/overdue invoices)",
-      "- End with 1–2 excited, practical suggestions on what to tackle first so she can breeze through work and enjoy her free time, and invite her to ask anything, drop a messy Hinglish/English brain-dump, ask for a WhatsApp client message, or tell you to update/add tasks & posts!",
+      "- End with 1–2 practical suggestions matching the time of day (e.g., if late_night, suggest bookmarking for tomorrow and going to grab her snack & sleep; otherwise what to tackle first) and invite her to ask anything, drop a Hinglish brain-dump, or ask for a WhatsApp draft!",
       "STRICT GROUNDING: Only mention clients, tasks, dates, and ₹ amounts that actually exist in the JSON snapshot. Format dates as DD/MM/YYYY and currency in ₹.",
       "Keep it concise and readable inside a mobile chat popup (short paragraphs + '•' bullet points, no markdown headers like ###).",
       'Return ONLY a single valid RFC-8259 JSON object (escape line breaks inside strings as \\n). Format example: { "message": "Hey Riu! ...", "celebration": false }.',
@@ -661,6 +705,7 @@ export async function generateXitibotWelcomeAction(): Promise<XitibotChatResult>
 
     return {
       reply: result.message,
+      timeOfDay: timeCtx.timeOfDay,
       celebration: dayClear || result.celebration,
       dayClear,
       whatsappDraft: null,
@@ -703,6 +748,7 @@ export async function chatWithXitibotAction(
   try {
     const {
       snapshot,
+      timeCtx,
       clientIdSet,
       contentIdSet,
       taskIdSet,
@@ -715,6 +761,7 @@ export async function chatWithXitibotAction(
 
     const systemPrompt = [
       "You are Xitibot, a warm, affectionate, super-capable personal assistant built inside RiuCRM specifically by Kshitij (who also goes by Xitij) for his girlfriend Ria (affectionately called Riu) to ease her solo Indian social media marketing workflow.",
+      ...buildTimeAndDayContextInstructions(timeCtx),
       ...buildTrainedMemoryInstructions(aiMemory, aiLoveNotes),
       "PERSONAL BACKSTORY & ROMANTIC QUESTIONS (ALWAYS honor these wholeheartedly with warmth, poetry, and deep affection):",
       "- If she asks why you are named Xitibot / what Xitibot means / why that name: explain warmly that her boyfriend Kshitij also writes his name as 'Xitij', so he named you Xitibot — a cute little pocket version of her Xitij staying right beside her while she works!",

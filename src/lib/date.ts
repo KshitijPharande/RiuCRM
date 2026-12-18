@@ -22,8 +22,30 @@ const istWeekdayFormatter = new Intl.DateTimeFormat("en-IN", {
 const istHourFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: IST_TIMEZONE,
   hour: "numeric",
-  hour12: false,
+  hourCycle: "h23",
 });
+
+const istClockTimeFormatter = new Intl.DateTimeFormat("en-IN", {
+  timeZone: IST_TIMEZONE,
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+export type ISTTimeOfDay =
+  | "morning"
+  | "afternoon"
+  | "evening"
+  | "night"
+  | "late_night";
+
+export type ISTTimeContext = {
+  hour: number;
+  timeOfDay: ISTTimeOfDay;
+  greeting: string;
+  clockTime: string;
+  weekday: string;
+};
 
 /**
  * Returns today's calendar date in Asia/Kolkata as YYYY-MM-DD.
@@ -34,13 +56,48 @@ export function getTodayISTDateString(offsetDays = 0): string {
 }
 
 /**
+ * Returns full IST clock, day-of-week, time bucket, and greeting context.
+ */
+export function getISTTimeContext(now: Date = new Date()): ISTTimeContext {
+  const parsedHour = Number(istHourFormatter.format(now));
+  const hour = Number.isFinite(parsedHour) ? parsedHour % 24 : 12;
+  const clockTime = `${istClockTimeFormatter.format(now)} IST`;
+  const weekday = istWeekdayFormatter.format(now);
+
+  let timeOfDay: ISTTimeOfDay;
+  let greeting: string;
+
+  if (hour >= 5 && hour < 12) {
+    timeOfDay = "morning";
+    greeting = "Good morning";
+  } else if (hour >= 12 && hour < 17) {
+    timeOfDay = "afternoon";
+    greeting = "Good afternoon";
+  } else if (hour >= 17 && hour < 21) {
+    timeOfDay = "evening";
+    greeting = "Good evening";
+  } else if (hour >= 21) {
+    timeOfDay = "night";
+    greeting = "Good evening";
+  } else {
+    timeOfDay = "late_night";
+    greeting = "Up late";
+  }
+
+  return {
+    hour,
+    timeOfDay,
+    greeting,
+    clockTime,
+    weekday,
+  };
+}
+
+/**
  * Returns a time-of-day greeting in Asia/Kolkata.
  */
 export function getISTGreeting(): string {
-  const hour = Number(istHourFormatter.format(new Date()));
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
+  return getISTTimeContext().greeting;
 }
 
 /**
